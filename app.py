@@ -82,9 +82,7 @@ with st.sidebar:
             "OpenAI API Key", type="password", help="Enter your OpenAI API key"
         )
 
-        model = st.selectbox(
-            "Select Model", ["gpt-4.1-mini", "gpt-4.1", "gpt-4.1-nano"], index=0
-        )
+        model = st.selectbox("Select Model", ["gpt-4.1-mini", "gpt-4.1-nano"], index=0)
 
         max_correction_attempts = st.slider(
             "Max Correction Attempts",
@@ -104,9 +102,7 @@ with st.sidebar:
         )
 
         col1, col2 = st.columns([1, 1])
-        init_btn = col1.button(
-            "Confirm data", use_container_width=True, type="primary"
-        )
+        init_btn = col1.button("Confirm data", use_container_width=True, type="primary")
 
         if (
             "chat_history" in st.session_state
@@ -206,6 +202,7 @@ with main_container:
             and st.session_state.chat_system
             and st.session_state.chat_system.data_names
         ):
+            st.subheader("Data Overview", anchor=False)
             with st.expander("Available Datasets", expanded=True):
                 tabs = st.tabs(st.session_state.chat_system.data_names)
                 for i, name in enumerate(st.session_state.chat_system.data_names):
@@ -219,6 +216,7 @@ with main_container:
                                 {"Column": df.dtypes.index, "Type": df.dtypes.values}
                             )
                         )
+            st.markdown("---")
 
         chat_display = st.container()
         with chat_display:
@@ -318,6 +316,8 @@ with main_container:
                     st.session_state.chat_history.append(
                         {"question": question, "result": result}
                     )
+
+                    st.session_state.show_data_summary = True
 
                     st.rerun()
                 except Exception as e:
