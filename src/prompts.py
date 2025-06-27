@@ -33,6 +33,10 @@ Note:
 
 User Question:
 {user_question}
+
+
+Chat history:
+{chat_history}
 """
 
 

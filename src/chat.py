@@ -48,6 +48,7 @@ class DataChatSystem:
         self.dataset_context = ""
         self.dataframes = {}
         self.data_names = []
+        self.chat_history = []
 
     def load_data(self, data_path: Optional[str] = None) -> Dict[str, Any]:
         """
@@ -81,6 +82,42 @@ class DataChatSystem:
 
         logger.info("Generated dataset context")
 
+    def add_to_history(self, question: str, answer: Any, code: str = None) -> None:
+        """
+        Add a question-answer pair to the chat history.
+
+        Args:
+            question: The user's question
+            answer: The systems's answer
+            code: The code used to generate the answer (optional)
+        """
+        histoy_item = {
+            "timestamp": pd.Timestamp.now(),
+            "question": question,
+            "answer": answer,
+        }
+        if code:
+            histoy_item["code"] = code
+
+        self.chat_history.append(histoy_item)
+        logger.info("Added interation to chat history")
+
+    def get_chat_history(self) -> list:
+        """
+        Retrieve the full chat history.
+
+        Returns:
+            List of chat history items
+        """
+        return self.chat_history
+
+    def clear_chat_history(self) -> None:
+        """
+        Clear the chat history.
+        """
+        self.chat_history = []
+        logger.info("Chat history cleared")
+
     def generate_code(self, question: str) -> str:
         """
         Generate Python code to answer the user's question about the data.
@@ -94,6 +131,7 @@ class DataChatSystem:
         prompt = code_generation_prompt_template.format(
             dataset_context=self.dataset_context,
             user_question=question,
+            chat_history=self.chat_history
         )
 
         response = self.client.responses.create(
@@ -208,6 +246,7 @@ class DataChatSystem:
         result = self.execute_code(generated_code)
 
         if result["success"]:
+            self.add_to_history(question, result["result"], generated_code)
             return {
                 "success": True,
                 "result": result["result"],
@@ -226,6 +265,7 @@ class DataChatSystem:
             current_result = self.execute_code(corrected_code)
 
             if current_result["success"]:
+                self.add_to_history(question, current_code["result"], corrected_code)
                 return {
                     "success": True,
                     "result": current_result["result"],
@@ -249,13 +289,18 @@ class DataChatSystem:
 
 #     chat_system.load_data()
 
-#     question = "what is the avg number of bathrooms for the best of the best houses"
-#     result = chat_system.process_question(question)
+#     questions = [
+#         "what is the avg number of bathrooms for the best of the best houses",
+#         "what is the most common SepalLengthCm",
+#         "How many rich people survied"
+#     ]
+#     for question in questions:
+#         result = chat_system.process_question(question)
 
-#     if result["success"]:
-#         print(f"Answer: {result['result']}")
-#     else:
-#         print(
-#             f"Failed to answer question after {result['correction_attempts']} correction attempts"
-#         )
-#         print(f"Error: {result['error']}")
+#         if result["success"]:
+#             print(f"Answer: {result['result']}")
+#         else:
+#             print(
+#                 f"Failed to answer question after {result['correction_attempts']} correction attempts"
+#             )
+#             print(f"Error: {result['error']}")
