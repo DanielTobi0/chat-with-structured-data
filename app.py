@@ -1,0 +1,324 @@
+import os
+import tempfile
+from pathlib import Path
+import structlog
+import pandas as pd
+import streamlit as st
+
+from src.chat import DataChatSystem
+from src.config import APP_NAME, LOG_LEVEL
+
+structlog.configure(
+    wrapper_class=structlog.make_filtering_bound_logger(min_level=LOG_LEVEL)
+)
+
+st.set_page_config(
+    page_title=APP_NAME,
+    page_icon="💬",
+    layout="wide",
+)
+
+st.markdown(
+    """
+<style>
+.user-message {
+    background-color: #e6f7ff;
+    padding: 1.5rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid #2b7bf0;
+}
+.assistant-message {
+    background-color: #f0f2f6;
+    padding: 1.5rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid #9c27b0;
+}
+.chat-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+}
+.user-icon {
+    color: #2b7bf0;
+    margin-right: 0.5rem;
+}
+.assistant-icon {
+    color: #9c27b0;
+    margin-right: 0.5rem;
+}
+.st-expander {
+    border: none !important;
+    box-shadow: none !important;
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+if "chat_system" not in st.session_state:
+    st.session_state.chat_system = None
+if "api_key_verified" not in st.session_state:
+    st.session_state.api_key_verified = False
+if "data_loaded" not in st.session_state:
+    st.session_state.data_loaded = False
+if "temp_data_dir" not in st.session_state:
+    st.session_state.temp_data_dir = None
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+if "show_data_summary" not in st.session_state:
+    st.session_state.show_data_summary = False
+
+st.title(f"{APP_NAME} 💬")
+st.markdown("Chat naturally with your data - ask questions and get insightful answers.")
+
+with st.sidebar:
+    st.header("Configuration")
+
+    with st.expander("API Settings", expanded=True):
+        api_key = st.text_input(
+            "OpenAI API Key", type="password", help="Enter your OpenAI API key"
+        )
+
+        model = st.selectbox(
+            "Select Model", ["gpt-4.1-mini", "gpt-4.1", "gpt-4.1-nano"], index=0
+        )
+
+        max_correction_attempts = st.slider(
+            "Max Correction Attempts",
+            min_value=1,
+            max_value=5,
+            value=3,
+            help="Maximum number of attempts to correct code errors",
+        )
+
+    with st.expander("Data Settings", expanded=True):
+        st.subheader("Upload Data")
+        uploaded_files = st.file_uploader(
+            "Upload your CSV or Excel files",
+            type=["csv", "xlsx", "xls"],
+            accept_multiple_files=True,
+            help="Upload one or more data files to analyze",
+        )
+
+        col1, col2 = st.columns([1, 1])
+        init_btn = col1.button(
+            "Initialize System", use_container_width=True, type="primary"
+        )
+
+        if (
+            "chat_history" in st.session_state
+            and len(st.session_state.chat_history) > 0
+        ):
+            clear_btn = col2.button("Clear Chat History", use_container_width=True)
+            if clear_btn:
+                st.session_state.chat_history = []
+                st.rerun()
+
+    if init_btn:
+        if api_key:
+            with st.status(
+                "Setting up your data chat system...", expanded=True
+            ) as status:
+                st.write("Processing data files...")
+                if st.session_state.temp_data_dir:
+                    try:
+                        for file in Path(st.session_state.temp_data_dir).glob("*"):
+                            file.unlink()
+                    except Exception:
+                        pass
+
+                temp_dir = tempfile.mkdtemp()
+                st.session_state.temp_data_dir = temp_dir
+
+                if uploaded_files:
+                    for file in uploaded_files:
+                        file_path = os.path.join(temp_dir, file.name)
+                        with open(file_path, "wb") as f:
+                            f.write(file.getbuffer())
+                    st.session_state.data_loaded = True
+                    st.write(f"✅ {len(uploaded_files)} files loaded successfully")
+                else:
+                    st.warning("No data files uploaded")
+                    st.session_state.data_loaded = False
+
+            try:
+                st.write("Initializing chat system...")
+                st.session_state.chat_system = DataChatSystem(
+                    api_key=api_key,
+                    model=model,
+                    max_correction_attempts=max_correction_attempts,
+                    data_dir=temp_dir,
+                )
+
+                if st.session_state.data_loaded:
+                    st.write("Loading and processing data...")
+                    result = st.session_state.chat_system.load_data()
+                    if result["success"]:
+                        st.write(
+                            f"✅ System initialized with {len(result['data_names'])} datasets"
+                        )
+                        status.update(
+                            label=f"Ready to chat with {len(result['data_names'])} datasets!",
+                            state="complete",
+                        )
+                    else:
+                        st.error(f"Failed to load data: {result.get('error')}")
+                        st.session_state.data_loaded = False
+                        status.update(label="Error loading data", state="error")
+
+                st.session_state.api_key_verified = True
+                st.session_state.chat_history = []
+
+                st.session_state.show_data_summary = False
+            except Exception as e:
+                st.error(f"Failed to initialize system: {str(e)}")
+                st.session_state.api_key_verified = False
+                status.update(label="System initialization failed", state="error")
+        else:
+            st.warning("Please enter your OpenAI API key")
+
+main_container = st.container()
+
+with main_container:
+    col1, col2 = st.columns([5, 1])
+
+    if not st.session_state.api_key_verified:
+        st.info(
+            "Please enter your OpenAI API key in the sidebar and upload your data files."
+        )
+    elif not st.session_state.data_loaded:
+        st.info("Please upload your data files in the sidebar.")
+    else:
+        chat_container = st.container()
+
+        with col2:
+            if st.session_state.chat_system and st.session_state.chat_system.data_names:
+                if st.toggle("Show Data", value=st.session_state.show_data_summary):
+                    st.session_state.show_data_summary = True
+                else:
+                    st.session_state.show_data_summary = False
+
+        if (
+            st.session_state.show_data_summary
+            and st.session_state.chat_system
+            and st.session_state.chat_system.data_names
+        ):
+            with st.expander("Available Datasets", expanded=True):
+                tabs = st.tabs(st.session_state.chat_system.data_names)
+                for i, name in enumerate(st.session_state.chat_system.data_names):
+                    with tabs[i]:
+                        df = st.session_state.chat_system.dataframes[name]
+                        st.dataframe(df.head(), use_container_width=True)
+                        st.write(f"Shape: {df.shape[0]} rows, {df.shape[1]} columns")
+                        st.write("Data Types:")
+                        st.write(
+                            pd.DataFrame(
+                                {"Column": df.dtypes.index, "Type": df.dtypes.values}
+                            )
+                        )
+
+        chat_display = st.container()
+        with chat_display:
+            st.write("### Chat")
+            chat_window = st.container()
+
+            if st.session_state.chat_history:
+                with chat_window:
+                    for i, chat in enumerate(st.session_state.chat_history):
+                        st.markdown(
+                            f"""
+                        <div class="user-message">
+                            <div class="chat-header">
+                                <span class="user-icon">👤</span> You
+                            </div>
+                            {chat["question"]}
+                        </div>
+                        """,
+                            unsafe_allow_html=True,
+                        )
+
+                        result = chat["result"]
+                        if result["success"]:
+                            answer_content = f"""
+                            <div class="assistant-message">
+                                <div class="chat-header">
+                                    <span class="assistant-icon">🤖</span> Assistant
+                                </div>
+                                {result["result"]}
+                            </div>
+                            """
+                            st.markdown(answer_content, unsafe_allow_html=True)
+
+                            with st.expander("View Code", expanded=False):
+                                st.code(result["code"], language="python")
+                        else:
+                            error_content = f"""
+                            <div class="assistant-message" style="border-left: 4px solid #f44336;">
+                                <div class="chat-header">
+                                    <span class="assistant-icon">⚠️</span> Error
+                                </div>
+                                <p>Failed to answer question after {result.get('correction_attempts', 0)} correction attempts.</p>
+                                <p>Error: {result['error']}</p>
+                            </div>
+                            """
+                            st.markdown(error_content, unsafe_allow_html=True)
+
+                            with st.expander("View Failing Code", expanded=False):
+                                st.code(result["code"], language="python")
+
+        st.write("---")
+
+        with st.form(key="chat_form", clear_on_submit=True):
+            st.markdown(
+                """
+            <style>
+            .chat-input-container {
+                display: flex;
+                align-items: flex-end;
+                gap: 10px;
+            }
+            .chat-input-box {
+                flex-grow: 1;
+            }
+            .chat-submit-button {
+                margin-bottom: 0 !important;
+                height: 38px;
+            }
+            div.row-widget.stButton {
+                margin-bottom: 0 !important;
+            }
+            </style>
+            """,
+                unsafe_allow_html=True,
+            )
+
+            col1, col2 = st.columns([6, 1])
+
+            with col1:
+                question = st.text_input(
+                    "Ask a question about your data:",
+                    key="current_question",
+                    placeholder="e.g., What's the average price of houses with more than 3 bedrooms?",
+                    label_visibility="collapsed",
+                )
+
+            with col2:
+                submit_button = st.form_submit_button(
+                    "Send", type="primary", use_container_width=True
+                )
+
+        if submit_button and question:
+            with st.spinner("Thinking..."):
+                try:
+                    result = st.session_state.chat_system.process_question(question)
+
+                    st.session_state.chat_history.append(
+                        {"question": question, "result": result}
+                    )
+
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Error processing question: {str(e)}")
