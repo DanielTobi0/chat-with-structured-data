@@ -131,7 +131,7 @@ class DataChatSystem:
         prompt = code_generation_prompt_template.format(
             dataset_context=self.dataset_context,
             user_question=question,
-            chat_history=self.chat_history
+            chat_history=self.chat_history[-10:]
         )
 
         response = self.client.responses.create(
