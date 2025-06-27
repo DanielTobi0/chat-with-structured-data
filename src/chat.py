@@ -131,7 +131,7 @@ class DataChatSystem:
         prompt = code_generation_prompt_template.format(
             dataset_context=self.dataset_context,
             user_question=question,
-            chat_history=self.chat_history[-10:]
+            chat_history=self.chat_history[-10:],
         )
 
         response = self.client.responses.create(
@@ -265,7 +265,7 @@ class DataChatSystem:
             current_result = self.execute_code(corrected_code)
 
             if current_result["success"]:
-                self.add_to_history(question, current_code["result"], corrected_code)
+                self.add_to_history(question, current_result["result"], corrected_code)
                 return {
                     "success": True,
                     "result": current_result["result"],
