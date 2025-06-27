@@ -24,7 +24,10 @@ Note:
 - Use pd.to_datetime() with format='mixed' and errors='coerce' when dealing with datetime type columns
 - Usually, some questions just need a direct answer, eg 'how many people survived the crash', 
     do not just output the direct digit, add some verbosity to it final answer
--  
+- Scenrioes where the user request to drop some columns, make sure that is been done in the created function.
+    eg     do this random_df = random_df.drop(columns=['random_col'])
+    not            random_df.drop(columns=['random_col'])
+
 
 {dataset_context}
 
