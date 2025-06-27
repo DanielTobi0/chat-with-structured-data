@@ -105,7 +105,7 @@ with st.sidebar:
 
         col1, col2 = st.columns([1, 1])
         init_btn = col1.button(
-            "Initialize System", use_container_width=True, type="primary"
+            "Confirm data", use_container_width=True, type="primary"
         )
 
         if (
