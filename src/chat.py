@@ -169,6 +169,11 @@ class DataChatSystem:
             exec(code, global_vars, local_vars)
             function_to_call = local_vars[function_name]
             result["result"] = function_to_call(self.dataframes)
+
+            if "dfs" in local_vars:
+                self.dataframes = local_vars["dfs"]
+                self._build_dataset_context()
+
             result["success"] = True
 
             logger.info("Code execution sucessful")
