@@ -317,7 +317,7 @@ with main_container:
                         {"question": question, "result": result}
                     )
 
-                    st.session_state.show_data_summary = True
+                    st.session_state.show_data_summary = False
 
                     st.rerun()
                 except Exception as e:
