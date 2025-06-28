@@ -36,6 +36,9 @@ Note:
             answer = "The 'rice' column does not exist in the food dataset."
         return answer  # type: str
 
+- when a user ask you to create a dataframe, make sure to add the created dataframe to the dataframes in `dfs`, not just passed as a variable
+    dfs['created_dataframe'] = created_dataframe
+
 
 
 {dataset_context}
