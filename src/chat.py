@@ -10,7 +10,12 @@ from openai import OpenAI
 
 from src.data_loading import DataProcessor
 from src.prompts import code_correction_prompt_template, code_generation_prompt_template
-from utils import describe_dataframe, extract_python_code, format_previous_context
+from utils import (
+    describe_dataframe,
+    extract_python_code,
+    format_previous_context,
+    safe_result_conversion,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -168,7 +173,8 @@ class DataChatSystem:
         try:
             exec(code, global_vars, local_vars)
             function_to_call = local_vars[function_name]
-            result["result"] = function_to_call(self.dataframes)
+            raw_result = function_to_call(self.dataframes)
+            result["result"] = safe_result_conversion(raw_result)
 
             if "dfs" in local_vars:
                 self.dataframes = local_vars["dfs"]
