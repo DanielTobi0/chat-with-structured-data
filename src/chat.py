@@ -80,12 +80,41 @@ class DataChatSystem:
         Data information for all loaded dataframes.
         THis will serve as context to guide LLM for decision making.
         """
+        self.data_names = list(self.dataframes.keys())
+
         self.dataset_context = "\nDataset Context\n\n"
         for df_name in self.data_names:
             df = self.dataframes[df_name]
             self.dataset_context += describe_dataframe(df, df_name)
 
         logger.info("Generated dataset context")
+
+    def remove_dataframe(self, df_name: str) -> Dict[str, Any]:
+        """
+        Safely remove a dataframe from the system and update all related state.
+
+        Args:
+            df_name: Name of the dataframe to remove
+
+        Returns:
+            Dictionary indicating success and message
+        """
+        result = {"success": False, "message": ""}
+
+        if df_name in self.dataframes:
+            self.dataframes.pop(df_name)
+            self.data_names = list(self.dataframes.keys())
+
+            result["success"] = True
+            result["message"] = f"The '{df_name}' dataframe has been removed."
+            logger.info(f"Removed dataframe: {df_name}")
+        else:
+            result["message"] = (
+                f"The '{df_name}' dataframe does not exist in the datasets."
+            )
+            logger.info(f"Attempted to remove non-existent dataframe: {df_name}")
+
+        return result
 
     def add_to_history(self, question: str, answer: Any, code: str = None) -> None:
         """
@@ -178,6 +207,7 @@ class DataChatSystem:
 
             if "dfs" in local_vars:
                 self.dataframes = local_vars["dfs"]
+                self.data_names = list(self.dataframes.keys())
                 self._build_dataset_context()
 
             result["success"] = True

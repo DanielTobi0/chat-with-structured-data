@@ -146,7 +146,7 @@ with st.sidebar:
                     st.session_state.data_loaded = False
 
             try:
-                st.write("Initializing chat system...")
+                # st.write("Initializing chat system...")
                 st.session_state.chat_system = DataChatSystem(
                     api_key=api_key,
                     model=model,
@@ -155,12 +155,12 @@ with st.sidebar:
                 )
 
                 if st.session_state.data_loaded:
-                    st.write("Loading and processing data...")
+                    # st.write("Loading and processing data...")
                     result = st.session_state.chat_system.load_data()
                     if result["success"]:
-                        st.write(
-                            f"✅ System initialized with {len(result['data_names'])} datasets"
-                        )
+                        # st.write(
+                        #     f"✅ System initialized with {len(result['data_names'])} datasets"
+                        # )
                         status.update(
                             label=f"Ready to chat with {len(result['data_names'])} datasets!",
                             state="complete",
@@ -206,38 +206,49 @@ with main_container:
         ):
             st.subheader("Data Overview", anchor=False)
             with st.expander("Available Datasets", expanded=True):
-                tabs = st.tabs(st.session_state.chat_system.data_names)
-                for i, name in enumerate(st.session_state.chat_system.data_names):
-                    with tabs[i]:
-                        df = st.session_state.chat_system.dataframes[name]
+                if not st.session_state.chat_system.data_names:
+                    st.info(
+                        "No datasets currently available. All datasets have been removed."
+                    )
+                else:
+                    tabs = st.tabs(st.session_state.chat_system.data_names)
+                    for i, name in enumerate(st.session_state.chat_system.data_names):
+                        with tabs[i]:
+                            df = st.session_state.chat_system.dataframes[name]
 
-                        # sterilization issues: best to convert to string representations
-                        display_df = df.head().copy()
-                        for col in display_df.columns:
-                            if pd.api.types.is_integer_dtype(
-                                display_df[col]
-                            ) or pd.api.types.is_float_dtype(display_df[col]):
-                                display_df[col] = display_df[col].astype(str)
-                            elif pd.api.types.is_bool_dtype(display_df[col]):
-                                display_df[col] = display_df[col].astype(str)
-                            elif pd.api.types.is_datetime64_any_dtype(display_df[col]):
-                                display_df[col] = display_df[col].astype(str)
-                            elif isinstance(display_df[col].dtype, pd.CategoricalDtype):
-                                display_df[col] = display_df[col].astype(str)
-                            else:
-                                display_df[col] = display_df[col].astype(str)
+                            # sterilization issues: best to convert to string representations
+                            display_df = df.head().copy()
+                            for col in display_df.columns:
+                                if pd.api.types.is_integer_dtype(
+                                    display_df[col]
+                                ) or pd.api.types.is_float_dtype(display_df[col]):
+                                    display_df[col] = display_df[col].astype(str)
+                                elif pd.api.types.is_bool_dtype(display_df[col]):
+                                    display_df[col] = display_df[col].astype(str)
+                                elif pd.api.types.is_datetime64_any_dtype(
+                                    display_df[col]
+                                ):
+                                    display_df[col] = display_df[col].astype(str)
+                                elif isinstance(
+                                    display_df[col].dtype, pd.CategoricalDtype
+                                ):
+                                    display_df[col] = display_df[col].astype(str)
+                                else:
+                                    display_df[col] = display_df[col].astype(str)
 
-                        st.dataframe(display_df, use_container_width=True)
-                        st.write(f"Shape: {df.shape[0]} rows, {df.shape[1]} columns")
-                        st.write("Data Types:")
-                        st.write(
-                            pd.DataFrame(
-                                {
-                                    "Column": df.dtypes.index,
-                                    "Type": df.dtypes.values.astype(str),
-                                }
+                            st.dataframe(display_df, use_container_width=True)
+                            st.write(
+                                f"Shape: {df.shape[0]} rows, {df.shape[1]} columns"
                             )
-                        )
+                            st.write("Data Types:")
+                            st.write(
+                                pd.DataFrame(
+                                    {
+                                        "Column": df.dtypes.index,
+                                        "Type": df.dtypes.values.astype(str),
+                                    }
+                                )
+                            )
             st.markdown("---")
 
         chat_display = st.container()
