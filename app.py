@@ -70,6 +70,11 @@ if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
 if "show_data_summary" not in st.session_state:
     st.session_state.show_data_summary = False
+if "hide_data_summary" not in st.session_state:
+    st.session_state.hide_data_summary = False
+if st.session_state.hide_data_summary:
+    st.session_state.show_data_summary = False
+    st.session_state.hide_data_summary = False
 
 st.title(f"{APP_NAME} 💬")
 st.markdown("Chat naturally with your data - ask questions and get insightful answers.")
@@ -205,12 +210,32 @@ with main_container:
                 for i, name in enumerate(st.session_state.chat_system.data_names):
                     with tabs[i]:
                         df = st.session_state.chat_system.dataframes[name]
-                        st.dataframe(df.head(), use_container_width=True)
+
+                        # sterilization issues: best to convert to string representations
+                        display_df = df.head().copy()
+                        for col in display_df.columns:
+                            if pd.api.types.is_integer_dtype(
+                                display_df[col]
+                            ) or pd.api.types.is_float_dtype(display_df[col]):
+                                display_df[col] = display_df[col].astype(str)
+                            elif pd.api.types.is_bool_dtype(display_df[col]):
+                                display_df[col] = display_df[col].astype(str)
+                            elif pd.api.types.is_datetime64_any_dtype(display_df[col]):
+                                display_df[col] = display_df[col].astype(str)
+                            elif isinstance(display_df[col].dtype, pd.CategoricalDtype):
+                                display_df[col] = display_df[col].astype(str)
+                            else:
+                                display_df[col] = display_df[col].astype(str)
+
+                        st.dataframe(display_df, use_container_width=True)
                         st.write(f"Shape: {df.shape[0]} rows, {df.shape[1]} columns")
                         st.write("Data Types:")
                         st.write(
                             pd.DataFrame(
-                                {"Column": df.dtypes.index, "Type": df.dtypes.values}
+                                {
+                                    "Column": df.dtypes.index,
+                                    "Type": df.dtypes.values.astype(str),
+                                }
                             )
                         )
             st.markdown("---")
@@ -314,7 +339,9 @@ with main_container:
                         {"question": question, "result": result}
                     )
 
-                    st.session_state.show_data_summary = False
+                    if "hide_data_summary" not in st.session_state:
+                        st.session_state.hide_data_summary = False
+                    st.session_state.hide_data_summary = True
 
                     st.rerun()
                 except Exception as e:
