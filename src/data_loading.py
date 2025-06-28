@@ -1,7 +1,7 @@
 import structlog
 from pathlib import Path
 from typing import Dict, Any, Optional, List, Tuple
-from utils import normalize_column
+from src.utils import normalize_column
 
 
 import pandas as pd

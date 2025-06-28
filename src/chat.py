@@ -10,7 +10,7 @@ from openai import OpenAI
 
 from src.data_loading import DataProcessor
 from src.prompts import code_correction_prompt_template, code_generation_prompt_template
-from utils import (
+from src.utils import (
     describe_dataframe,
     extract_python_code,
     format_previous_context,
