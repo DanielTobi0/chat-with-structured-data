@@ -107,7 +107,7 @@ with st.sidebar:
         )
 
         col1, col2 = st.columns([1, 1])
-        init_btn = col1.button("Confirm data", use_container_width=True, type="primary")
+        init_btn = col1.button("Confirm", use_container_width=True, type="primary")
 
         if (
             "chat_history" in st.session_state
