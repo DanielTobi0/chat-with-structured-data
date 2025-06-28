@@ -192,10 +192,7 @@ with main_container:
 
         with col2:
             if st.session_state.chat_system and st.session_state.chat_system.data_names:
-                if st.toggle("Show Data", value=st.session_state.show_data_summary):
-                    st.session_state.show_data_summary = True
-                else:
-                    st.session_state.show_data_summary = False
+                st.toggle("Show Data", key="show_data_summary")
 
         if (
             st.session_state.show_data_summary
