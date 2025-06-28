@@ -134,7 +134,7 @@ def describe_dataframe(df, df_name, sample_rows=5):
     sample_df_for_display = sample_df.copy()
 
     for col in sample_df_for_display.columns:
-        if pd.api.types.is_categorical_dtype(sample_df_for_display[col]):
+        if isinstance(sample_df_for_display[col].dtype, pd.CategoricalDtype):
             sample_df_for_display[col] = sample_df_for_display[col].astype(str)
         elif pd.api.types.is_bool_dtype(sample_df_for_display[col]):
             sample_df_for_display[col] = sample_df_for_display[col].astype("object")
@@ -180,3 +180,24 @@ def convert_numpy_types(obj):
     if hasattr(obj, "item"):
         return obj.item()
     return str(obj) if not isinstance(obj, (str, int, float, bool)) else obj
+
+
+def safe_result_conversion(result):
+    """
+    Safely converts pandas DataFrame results to string representation for display
+    to prevent PyArrow serialization issues in Streamlit.
+
+    Parameters
+    ----------
+    result : any
+        Result that might be a pandas DataFrame
+
+    Returns
+    -------
+    any
+        The original result if not a DataFrame, or a string representation if DataFrame
+    """
+    if isinstance(result, pd.DataFrame):
+        return result.to_string()
+
+    return result
