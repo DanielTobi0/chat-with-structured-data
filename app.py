@@ -49,6 +49,10 @@ st.markdown(
     color: #9c27b0;
     margin-right: 0.5rem;
 }
+.assistant-content {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
 .st-expander {
     border: none !important;
     box-shadow: none !important;
@@ -274,12 +278,14 @@ with main_container:
 
                         result = chat["result"]
                         if result["success"]:
+                            result_content = result["result"].strip()
+
                             answer_content = f"""
                             <div class="assistant-message">
                                 <div class="chat-header">
                                     <span class="assistant-icon">🤖</span> Assistant
                                 </div>
-                                {result["result"]}
+                                <div class="assistant-content">{result_content}</div>
                             </div>
                             """
                             st.markdown(answer_content, unsafe_allow_html=True)
@@ -292,8 +298,10 @@ with main_container:
                                 <div class="chat-header">
                                     <span class="assistant-icon">⚠️</span> Error
                                 </div>
-                                <p>Failed to answer question after {result.get('correction_attempts', 0)} correction attempts.</p>
-                                <p>Error: {result['error']}</p>
+                                <div class="assistant-content">
+                                    <p>Failed to answer question after {result.get('correction_attempts', 0)} correction attempts.</p>
+                                    <p>Error: {result['error']}</p>
+                                </div>
                             </div>
                             """
                             st.markdown(error_content, unsafe_allow_html=True)
