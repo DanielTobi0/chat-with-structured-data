@@ -136,7 +136,8 @@ with st.sidebar:
 
                 if uploaded_files:
                     for file in uploaded_files:
-                        file_path = os.path.join(temp_dir, file.name)
+                        clean_filename = file.name.replace(" ", "_")
+                        file_path = os.path.join(temp_dir, clean_filename)
                         with open(file_path, "wb") as f:
                             f.write(file.getbuffer())
                     st.session_state.data_loaded = True

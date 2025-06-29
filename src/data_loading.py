@@ -117,7 +117,7 @@ class DataProcessor:
         """
         logger.info(f"Processing file: {file_path}")
         file_extension = file_path.suffix.lower()
-        file_stem = file_path.stem
+        file_stem = file_path.stem.replace(" ", "_")
         dataframes = {}
         sheet_names = []
 
@@ -163,7 +163,8 @@ class DataProcessor:
                 try:
                     df = xl.parse(sheet)
                     df.columns = [normalize_column(col) for col in df.columns]
-                    df_name = f"{file_stem}{self.sheet_separator}{sheet}"
+                    formatted_sheet = sheet.replace(" ", "_")
+                    df_name = f"{file_stem}{self.sheet_separator}{formatted_sheet}"
                     dataframes[df_name] = df
                     processed_sheets.append(sheet)
                 except Exception as e:
