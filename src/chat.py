@@ -5,6 +5,7 @@ from typing import Dict, Any, Optional
 
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 import structlog
 from openai import OpenAI
 
@@ -197,7 +198,7 @@ class DataChatSystem:
         """
         result = {"success": False, "result": None, "error": None}
         local_vars = {"dfs": self.dataframes}
-        global_vars = {"np": np, "pd": pd, "re": re}
+        global_vars = {"np": np, "pd": pd, "re": re, "go": go}
 
         try:
             exec(code, global_vars, local_vars)
