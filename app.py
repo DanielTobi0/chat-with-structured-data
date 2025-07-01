@@ -4,6 +4,7 @@ from pathlib import Path
 import structlog
 import pandas as pd
 import streamlit as st
+import plotly.graph_objs as go
 
 from src.chat import DataChatSystem
 from src.config import APP_NAME, LOG_LEVEL
@@ -81,7 +82,9 @@ if st.session_state.hide_data_summary:
     st.session_state.hide_data_summary = False
 
 st.title(f"{APP_NAME} 💬")
-st.markdown("Chat naturally with your data - ask questions and get insightful answers.")
+st.markdown(
+    "Chat naturally with your data - ask questions and get insightful answers and visualizations."
+)
 
 with st.sidebar:
     st.header("Configuration")
@@ -91,7 +94,7 @@ with st.sidebar:
             "OpenAI API Key", type="password", help="Enter your OpenAI API key"
         )
 
-        model = st.selectbox("Select Model", ["gpt-4.1-mini", "gpt-4.1-nano"], index=0)
+        model = st.selectbox("Select Model", ["gpt-4.1-mini", "gpt-4.1"], index=0)
 
         max_correction_attempts = st.slider(
             "Max Correction Attempts",
@@ -278,17 +281,41 @@ with main_container:
 
                         result = chat["result"]
                         if result["success"]:
-                            result_content = result["result"].strip()
-
-                            answer_content = f"""
-                            <div class="assistant-message">
-                                <div class="chat-header">
-                                    <span class="assistant-icon">🤖</span> Assistant
+                            if isinstance(result["result"], go.Figure):
+                                st.plotly_chart(
+                                    result["result"], use_container_width=True
+                                )
+                                answer_content = """
+                                <div class="assistant-message">
+                                    <div class="chat-header">
+                                        <span class="assistant-icon">🤖</span> Assistant
+                                    </div>
+                                    <div class="assistant-content">Here's the visualization you requested.</div>
                                 </div>
-                                <div class="assistant-content">{result_content}</div>
-                            </div>
-                            """
-                            st.markdown(answer_content, unsafe_allow_html=True)
+                                """
+                                st.markdown(answer_content, unsafe_allow_html=True)
+                            else:
+                                if isinstance(
+                                    result["result"], (dict, list, tuple, set)
+                                ):
+                                    # Handle structured data types
+                                    result_content = str(result["result"])
+                                elif hasattr(result["result"], "strip"):
+                                    # Handle string-like objects
+                                    result_content = result["result"].strip()
+                                else:
+                                    # Handle any other type
+                                    result_content = str(result["result"])
+
+                                answer_content = f"""
+                                <div class="assistant-message">
+                                    <div class="chat-header">
+                                        <span class="assistant-icon">🤖</span> Assistant
+                                    </div>
+                                    <div class="assistant-content">{result_content}</div>
+                                </div>
+                                """
+                                st.markdown(answer_content, unsafe_allow_html=True)
 
                             with st.expander("View Code", expanded=False):
                                 st.code(result["code"], language="python")
@@ -308,6 +335,8 @@ with main_container:
 
                             with st.expander("View Failing Code", expanded=False):
                                 st.code(result["code"], language="python")
+
+                    # st.write(st.session_state.chat_history)
 
         st.write("---")
 
@@ -341,7 +370,7 @@ with main_container:
                 question = st.text_input(
                     "Ask a question about your data:",
                     key="current_question",
-                    placeholder="e.g., What's the average price of houses with more than 3 bedrooms?",
+                    placeholder="e.g., What's the average price? or Plot a histogram of ages",
                     label_visibility="collapsed",
                 )
 
