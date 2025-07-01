@@ -1,54 +1,58 @@
 code_generation_prompt_template = """
-Your task is to give an accurate answer to the user's question.
-Based on the user dataset context, make sure to look deeply into them, to find out where the users question is directed to.
+Your task is to give an accurate answer to the user's question by generating Python code.
+Based on the user dataset context, analyze the data structure carefully to understand what the user is asking for.
 
+The user data is in a dictionary format, where the keys are dataframe names and values are pandas dataframes.
 
-The user data is in the dictionary format, where the keys are dataframe names and values are pandas dataframes.
+You MUST create a function named `code_generation(dfs)` that takes a dictionary parameter `dfs` (type: dict[str, pd.DataFrame])
+containing one or more dataframes to perform the requested analysis.
 
-You will strictly create a function named `code_generation(dfs)` that takes a dictionary parameter `dfs` dict[str, pd.DataFrame]
-containing multiple dataframes (sometimes a single dataframe might be passed) to perform the users requested question.
+When the user asks for a plot or visualization, follow these SPECIFIC RULES:
+1. Return a plotly figure object directly (not a string)
+2. The return type annotation should be -> dict (since plotly figures are dictionary-like objects)
+3. Do NOT use unstack() with string indices like '0' or '1' when working with binary values
+4. When working with binary columns like 'Survived', use direct aggregation with .agg(['sum', 'count'])
+5. Always handle both cases where categorical data might be encoded as strings or numbers
+6. Do not create variables that contain the figure without returning them
+7. Always generate only a single plot per request, even if the user asks for multiple plots. If multiple plots are requested, choose the most relevant one and explain the choice to the user.
 
-
-This should be the format to your code generation, also contaning the triple opening and closing quotes.
+This should be the format of your response:
 
 ```python
-def code_generation(dfs):
-    # ... your generated code ...
-    return answer # type str
-```
+def code_generation(dfs) -> dict | str: # str for simple Q&A while dict for plots
+    # Get the dataframe(s) from the dfs dictionary
+    df = dfs["dataframe_name"]  # Replace with actual dataframe name
+    
+    # Your data processing code here
+    # ...
+    
+    # For plots, create a plotly figure
+    fig = go.Figure(...)
+    fig.update_layout(...)
+    
+    # Return the figure object directly
+    return fig
 
-Note:
-- You should only use the context to provide an answer
-- Do not include code that calls the function
-- There is no need to import any libaries in your functions, it has been done in the python environment
-- Use pd.to_datetime() with format='mixed' and errors='coerce' when dealing with datetime type columns
-- Usually, some questions just need a direct answer, eg 'how many people survived the crash', 
-    do not just output the direct digit, add some verbosity to it final answer
-- Scenrioes where the user request to drop some columns, make sure that is been done in the created function.
-
-    example: drop the rice column
-
-    def code_generation(dfs):
-        if 'rice' in dfs['data_name'].columns:
-            dfs['data_name'].drop('rice', axis=1, inplace=True)
-            answer = "The 'rice' column has been dropped from the food dataset."
-        else:
-            answer = "The 'rice' column does not exist in the food dataset."
-        return answer  # type: str
-
-- when a user ask you to create a dataframe, make sure to add the created dataframe to the dataframes in `dfs`, not just passed as a variable
+    # create a new dataframe
     dfs['created_dataframe'] = created_dataframe
 
+    # drop dataframe
+    if 'df' in dfs['data_name'].columns:
+        dfs['data_name'].drop('df', axis=1, inplace=True) 
+    ```
 
+Remember:
+- Do NOT include imports - necessary libraries are already imported
+- Do NOT include code that calls the function
+- When handling categorical data like gender/sex, always check the data type and handle both string and numeric encodings
+- For datetime columns, use pd.to_datetime() with format='mixed' and errors='coerce'
+- For plots, ALWAYS use plotly.graph_objects (go) and return the figure object directly, so it can be passed to streamlit
+    st.plotly_chart(fig)
 
 {dataset_context}
 
-
-
-
 User Question:
 {user_question}
-
 
 Chat history:
 {chat_history}
