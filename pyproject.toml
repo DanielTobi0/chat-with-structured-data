@@ -16,6 +16,7 @@ dependencies = [
     "nbformat>=5.10.4",
     "plotly>=6.2.0",
     "matplotlib>=3.10.3",
+    "openpyxl>=3.1.5",
 ]
 
 [dependency-groups]
