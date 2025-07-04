@@ -1,4 +1,3 @@
-import json
 import re
 
 import pandas as pd
@@ -121,9 +120,9 @@ def describe_dataframe(df, df_name, sample_rows=5):
             "missing_%": float(missing_pct),
             "duplicated_values": int(duplicated),
             "unique_values": int(unique),
-            "top_frequent_values_with_num_of_occurrence": json.dumps(
-                top_values, ensure_ascii=False
-            ),
+            # "top_frequent_values_with_num_of_occurrence": json.dumps(
+            #     top_values, ensure_ascii=False
+            # ),
         }
 
         summary.append(col_summary)
