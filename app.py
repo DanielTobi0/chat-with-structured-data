@@ -173,7 +173,7 @@ if st.session_state.hide_data_summary:
 
 st.title(f"{APP_NAME} 💬")
 st.markdown(
-    "Chat naturally with your data - ask questions and get insightful answers and visualizations."
+    "Chat naturally with your data - ask questions and get insightful answers and interactive plots."
 )
 
 with st.sidebar:
@@ -335,18 +335,18 @@ with main_container:
                                     display_df[col] = display_df[col].astype(str)
 
                             st.dataframe(display_df, use_container_width=True)
-                            st.write(
-                                f"Shape: {df.shape[0]} rows, {df.shape[1]} columns"
-                            )
-                            st.write("Data Types:")
-                            st.write(
-                                pd.DataFrame(
-                                    {
-                                        "Column": df.dtypes.index,
-                                        "Type": df.dtypes.values.astype(str),
-                                    }
-                                )
-                            )
+                            # st.write(
+                            #     f"Shape: {df.shape[0]} rows, {df.shape[1]} columns"
+                            # )
+                            # st.write("Data Types:")
+                            # st.write(
+                            #     pd.DataFrame(
+                            #         {
+                            #             "Column": df.dtypes.index,
+                            #             "Type": df.dtypes.values.astype(str),
+                            #         }
+                            #     )
+                            # )
             st.markdown("---")
 
         chat_display = st.container()
