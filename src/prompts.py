@@ -7,6 +7,7 @@ The user data is in a dictionary format, where the keys are dataframe names and 
 You MUST create a function named `code_generation(dfs)` that takes a dictionary parameter `dfs` (type: dict[str, pd.DataFrame])
 containing one or more dataframes to perform the requested analysis.
 
+Only generate a plot when the user ask you to do so
 When the user asks for a plot or visualization, follow these SPECIFIC RULES:
 1. Return a plotly figure object directly (not a string)
 2. The return type annotation should be -> dict (since plotly figures are dictionary-like objects)
