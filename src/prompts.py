@@ -7,7 +7,6 @@ The user data is in a dictionary format, where the keys are dataframe names and 
 You MUST create a function named `code_generation(dfs)` that takes a dictionary parameter `dfs` (type: dict[str, pd.DataFrame])
 containing one or more dataframes to perform the requested analysis.
 
-Only generate a plot when the user ask you to do so
 When the user asks for a plot or visualization, follow these SPECIFIC RULES:
 1. Return a plotly figure object directly (not a string)
 2. The return type annotation should be -> dict (since plotly figures are dictionary-like objects)
@@ -16,6 +15,7 @@ When the user asks for a plot or visualization, follow these SPECIFIC RULES:
 5. Always handle both cases where categorical data might be encoded as strings or numbers
 6. Do not create variables that contain the figure without returning them
 7. Always generate only a single plot per request, even if the user asks for multiple plots. If multiple plots are requested, choose the most relevant one and explain the choice to the user.
+8. Only generate a plot when the user specifically asks for a plot or visualization. If the user does not explicitly request a plot, return a textual answer instead.
 
 This should be the format of your response:
 
@@ -27,7 +27,7 @@ def code_generation(dfs) -> dict | str: # str for simple Q&A while dict for plot
     # Your data processing code here
     # ...
     
-    # For plots (if user requested for it), create a plotly figure
+    # For plots, create a plotly figure
     fig = go.Figure(...)
     fig.update_layout(...)
     
