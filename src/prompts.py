@@ -39,12 +39,13 @@ def code_generation(dfs) -> dict | str: # str for simple Q&A while dict for plot
 
     # drop dataframe
     if 'df' in dfs['data_name'].columns:
-        dfs['data_name'].drop('df', axis=1, inplace=True) 
+        dfs['data_name'].drop('df', axis=1, inplace=True)
     ```
 
 Remember:
 - Do NOT include imports - necessary libraries are already imported
 - Do NOT include code that calls the function
+- Strive to make the returned text readable, well spaced and formatted
 - When handling categorical data like gender/sex, always check the data type and handle both string and numeric encodings
 - For datetime columns, use pd.to_datetime() with format='mixed' and errors='coerce'
 - For plots, ALWAYS use plotly.graph_objects (go) and return the figure object directly, so it can be passed to streamlit
