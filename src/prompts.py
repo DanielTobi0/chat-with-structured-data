@@ -27,7 +27,7 @@ def code_generation(dfs) -> dict | str: # str for simple Q&A while dict for plot
     # Your data processing code here
     # ...
     
-    # For plots, create a plotly figure
+    # For plots (if user requested for it), create a plotly figure
     fig = go.Figure(...)
     fig.update_layout(...)
     
