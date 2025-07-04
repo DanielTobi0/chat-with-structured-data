@@ -21,42 +21,132 @@ st.set_page_config(
 
 st.markdown(
     """
+    <script>
+        const doc = window.parent.document;
+        if (doc.body.classList.contains('dark')) {
+            doc.body.classList.add('dark-theme');
+        }
+        
+        // Check for theme changes
+        const observer = new MutationObserver(mutations => {
+            mutations.forEach(mutation => {
+                if (mutation.attributeName === 'class') {
+                    const isDark = doc.body.classList.contains('dark');
+                    if (isDark) {
+                        doc.body.classList.add('dark-theme');
+                    } else {
+                        doc.body.classList.remove('dark-theme');
+                    }
+                }
+            });
+        });
+        
+        observer.observe(doc.body, { attributes: true });
+    </script>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    """
 <style>
+/* CSS Variables for Light/Dark Mode */
+:root {
+    --user-bg-light: #e6f7ff;
+    --user-bg-dark: #1e3a5f;
+    --user-border-light: #2b7bf0;
+    --user-border-dark: #4d94ff;
+    --user-text-light: #1f1f1f;
+    --user-text-dark: #ffffff;
+    
+    --assistant-bg-light: #f0f2f6;
+    --assistant-bg-dark: #2d2d44;
+    --assistant-border-light: #9c27b0;
+    --assistant-border-dark: #bb86fc;
+    --assistant-text-light: #1f1f1f;
+    --assistant-text-dark: #ffffff;
+    
+    /* Added contrast for better visibility in both modes */
+    --code-bg-light: #f6f8fa;
+    --code-bg-dark: #1e1e1e;
+    --code-text-light: #24292e;
+    --code-text-dark: #e1e4e8;
+}
+
+/* Light mode is default */
 .user-message {
-    background-color: #e6f7ff;
+    background-color: var(--user-bg-light);
+    color: var(--user-text-light);
     padding: 1.5rem;
     border-radius: 0.5rem;
     margin-bottom: 1rem;
-    border-left: 4px solid #2b7bf0;
+    border-left: 4px solid var(--user-border-light);
 }
+
 .assistant-message {
-    background-color: #f0f2f6;
+    background-color: var(--assistant-bg-light);
+    color: var(--assistant-text-light);
     padding: 1.5rem;
     border-radius: 0.5rem;
     margin-bottom: 1rem;
-    border-left: 4px solid #9c27b0;
+    border-left: 4px solid var(--assistant-border-light);
 }
+
+/* Dark mode overrides using Streamlit's dark class */
+.dark .user-message {
+    background-color: var(--user-bg-dark);
+    color: var(--user-text-dark);
+    border-left: 4px solid var(--user-border-dark);
+}
+
+.dark .assistant-message {
+    background-color: var(--assistant-bg-dark);
+    color: var(--assistant-text-dark);
+    border-left: 4px solid var(--assistant-border-dark);
+}
+
 .chat-header {
     display: flex;
     align-items: center;
     margin-bottom: 0.5rem;
     font-weight: bold;
 }
+
 .user-icon {
-    color: #2b7bf0;
+    color: var(--user-border-light);
     margin-right: 0.5rem;
 }
+
+.dark .user-icon {
+    color: var(--user-border-dark);
+}
+
 .assistant-icon {
-    color: #9c27b0;
+    color: var(--assistant-border-light);
     margin-right: 0.5rem;
 }
+
+.dark .assistant-icon {
+    color: var(--assistant-border-dark);
+}
+
 .assistant-content {
     word-wrap: break-word;
     overflow-wrap: break-word;
 }
+
 .st-expander {
     border: none !important;
     box-shadow: none !important;
+}
+
+/* Error message styling */
+.error-message {
+    border-left: 4px solid #f44336 !important;
+}
+
+.dark .error-message {
+    border-left: 4px solid #ff6b6b !important;
 }
 </style>
 """,
@@ -321,7 +411,7 @@ with main_container:
                                 st.code(result["code"], language="python")
                         else:
                             error_content = f"""
-                            <div class="assistant-message" style="border-left: 4px solid #f44336;">
+                            <div class="assistant-message error-message">
                                 <div class="chat-header">
                                     <span class="assistant-icon">⚠️</span> Error
                                 </div>
@@ -358,6 +448,11 @@ with main_container:
             }
             div.row-widget.stButton {
                 margin-bottom: 0 !important;
+            }
+            /* Make sure the text input is visible in both light and dark mode */
+            .stTextInput > div > div > input {
+                color: inherit !important;
+                background-color: rgba(250, 250, 250, 0.05) !important;
             }
             </style>
             """,
