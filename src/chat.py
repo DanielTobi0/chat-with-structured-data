@@ -34,6 +34,7 @@ class DataChatSystem:
         model: str = "gpt-4.1-mini",
         max_correction_attempts: int = 3,
         data_dir: str = "data",
+        store_code_in_history: bool = False,
     ):
         """
         Initialize the DataChatSystem.
@@ -43,11 +44,13 @@ class DataChatSystem:
             model: LLM model to use
             max_correction_attempts: Maximum number of code correction attempts
             data_dir: Directory containing data files
+            store_code_in_history: Whether to store generated code in chat history (defaults to False)
         """
         self.client = OpenAI(api_key=api_key or os.getenv("OPENAI_API_KEY"))
         self.model = model
         self.max_correction_attempts = max_correction_attempts
         self.data_dir = data_dir
+        self.store_code_in_history = store_code_in_history
 
         self.processor = DataProcessor()
 
@@ -127,7 +130,6 @@ class DataChatSystem:
             code: The code used to generate the answer (optional)
         """
         histoy_item = {
-            "timestamp": pd.Timestamp.now(),
             "question": question,
             "answer": answer,
         }
@@ -168,6 +170,8 @@ class DataChatSystem:
             user_question=question,
             chat_history=self.chat_history[-10:],
         )
+
+        logger.debug(f"Full prompt being sent to LLM:\n{prompt}")
 
         response = self.client.responses.create(
             model=self.model,
@@ -254,6 +258,8 @@ class DataChatSystem:
             user_question=question,
         )
 
+        logger.debug(f"Full correction prompt being sent to LLM:\n{correction_prompt}")
+
         response = self.client.responses.create(
             model=self.model,
             input=[
@@ -288,12 +294,16 @@ class DataChatSystem:
         result = self.execute_code(generated_code)
 
         if result["success"]:
-            self.add_to_history(question, result["result"], generated_code)
+            if self.store_code_in_history:
+                self.add_to_history(question, result["result"], generated_code)
+            else:
+                self.add_to_history(question, result["result"])
+
             return {
                 "success": True,
                 "result": result["result"],
-                "code": generated_code,
                 "required_correction": False,
+                "code": generated_code,
             }
 
         current_code = generated_code
@@ -307,7 +317,13 @@ class DataChatSystem:
             current_result = self.execute_code(corrected_code)
 
             if current_result["success"]:
-                self.add_to_history(question, current_result["result"], corrected_code)
+                if self.store_code_in_history:
+                    self.add_to_history(
+                        question, current_result["result"], corrected_code
+                    )
+                else:
+                    self.add_to_history(question, current_result["result"])
+
                 return {
                     "success": True,
                     "result": current_result["result"],
