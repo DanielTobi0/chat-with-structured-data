@@ -88,8 +88,6 @@ def describe_dataframe(df, df_name, sample_rows=5):
     Args:
         df (pd.DataFrame): Input DataFrame.
         df_name (str): Name of input DataFrame.
-        include_stats (bool): Whether to include statistical analysis.
-        outlier_threshold (float): Z-score threshold for outlier detection.
         sample_rows (int): Number of head values to include.
 
     Returns:
@@ -102,16 +100,8 @@ def describe_dataframe(df, df_name, sample_rows=5):
         data_type = str(col_data.dtype)
         missing = col_data.isnull().sum()
         missing_pct = round((missing / len(df)) * 100, 2)
-        duplicated = col_data.duplicated().sum()
+        duplicated = col_data[col_data.duplicated()].nunique()
         unique = col_data.nunique(dropna=False)
-
-        value_counts = col_data.value_counts(dropna=False).head(sample_rows)
-
-        top_values = {}
-        for k, v in value_counts.items():
-            key = convert_numpy_types(k)
-            value = convert_numpy_types(v)
-            top_values[key] = value
 
         col_summary = {
             "column": col,
@@ -120,23 +110,34 @@ def describe_dataframe(df, df_name, sample_rows=5):
             "missing_%": float(missing_pct),
             "duplicated_values": int(duplicated),
             "unique_values": int(unique),
-            # "top_frequent_values_with_num_of_occurrence": json.dumps(
-            #     top_values, ensure_ascii=False
-            # ),
         }
+
+        # only show value counts for columns with less than 6 unique values
+        if unique < 6:
+            value_counts = col_data.value_counts(dropna=False).head(sample_rows)
+            top_values = {}
+            for k, v in value_counts.items():
+                key = "" if pd.isna(k) else convert_numpy_types(k)
+                value = convert_numpy_types(v)
+                top_values[key] = value
+
+            col_summary["value_counts_if_few_uniques"] = str(top_values)
+        else:
+            col_summary["value_counts_if_few_uniques"] = ""
 
         summary.append(col_summary)
 
     summary_df = pd.DataFrame(summary)
-    sample_df = df.head(sample_rows)
+    summary_df = summary_df.fillna("")
 
+    sample_df = df.head(sample_rows)
     sample_df_for_display = sample_df.copy()
 
     for col in sample_df_for_display.columns:
-        if isinstance(sample_df_for_display[col].dtype, pd.CategoricalDtype):
+        if pd.api.types.is_categorical_dtype(sample_df_for_display[col]):
             sample_df_for_display[col] = sample_df_for_display[col].astype(str)
         elif pd.api.types.is_bool_dtype(sample_df_for_display[col]):
-            sample_df_for_display[col] = sample_df_for_display[col].astype("object")
+            sample_df_for_display[col] = sample_df_for_display[col].astype(str)
 
     sample_df_for_display = sample_df_for_display.fillna("NA")
 
@@ -146,7 +147,7 @@ def describe_dataframe(df, df_name, sample_rows=5):
         + "\n\n\n"
         + f"`{df_name}.head({sample_rows})`\n\n"
         + sample_df_for_display.to_markdown(index=False)
-        + "\n\n \n\n"
+        + "\n"
     )
 
 
