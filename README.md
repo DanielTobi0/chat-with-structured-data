@@ -4,7 +4,7 @@ An interactive Streamlit application that allows you to have a conversation with
 Ask questions in natural language, and get back answers, insights, and even visualizations.
 
 ## Demo
-
+https://github.com/user-attachments/assets/d7491bbd-4e19-4217-a28d-e5b4c7a40683
 
 ## Features
 
