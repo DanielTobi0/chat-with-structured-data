@@ -1,143 +1,118 @@
-# ChatWithData
+# Chat With Your Data
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
+An interactive Streamlit application that allows you to have a conversation with your structured data (CSV/Excel). 
+Ask questions in natural language, and get back answers, insights, and even visualizations.
 
-ChatWithData is an AI-powered tool that enables conversational querying of structured data using natural language. Ask questions about your CSV and Excel files and get instant insights without writing code.
+## Demo
 
-<p align="center">
-  <img src="https://via.placeholder.com/720x400?text=ChatWithData+Screenshot" alt="ChatWithData Screenshot" width="720">
-</p>
+![Chat With Data Demo](demo-video.mp4)
 
-## 📋 Table of Contents
+## Features
 
-- [Features](#-features)
-- [Installation](#-installation)
-- [Usage](#-usage)
-- [Examples](#-examples)
-- [Project Structure](#-project-structure)
-- [Requirements](#-requirements)
-- [License](#-license)
-- [Contributing](#-contributing)
+-   **Natural Language Queries:** Ask questions about your data in plain natural language.
+-   **Interactive Chat Interface:** A user-friendly chat UI built with Streamlit.
+-   **Support for CSV and Excel:** Upload multiple files of different formats.
+-   **AI-Powered Code Generation:** Uses LLM to generate Python/pandas code to answer your questions.
+-   **Self-Correcting Code:** Automatically attempts to fix errors in the generated code.
+-   **Data Visualization:** Can generate plots and charts using Plotly.
 
-## ✨ Features
+## How it Works
 
-- **Natural Language Interface**: Chat with your data using plain English
-- **Multi-Format Support**: Works with CSV and Excel files
-- **Automatic Code Generation**: Converts questions to Python code
-- **Error Correction**: Automatically fixes code errors
-- **Dual Interface**:
-  - Interactive Streamlit web application
-  - Command line interface for scripting
+The application uses a combination of a Streamlit frontend and a Python backend. When a user asks a question:
 
-## 🔧 Installation
+1.  The Streamlit app captures the input.
+2.  The `DataChatSystem` formats the question along with the schema of the uploaded dataframes into a prompt for an OpenAI model.
+3.  The LLM generates Python code to answer the question.
+4.  The application executes this code in a sandboxed environment.
+5.  If the code runs successfully, the result (text or a plot) is displayed.
+6.  If the code fails, the system uses the error message to ask the LLM to correct the code, and this process repeats for a few attempts.
 
-### Prerequisites
+## How to Use
 
-- Python 3.12 or higher
-- OpenAI API key
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/DanielTobi0/chat-with-structured-data.git
+    cd chat-with-structured-data
+    ```
 
-### Setup
+2.  **Install dependencies:**
+    It's recommended to use a virtual environment with uv for faster dependency installation.
+    ```bash
+    # Install uv if you don't have it yet
+    pip install uv
+    
+    # Create virtual environment and install dependencies
+    uv venv
+    source .venv/bin/activate  # On Windows use `.venv\Scripts\activate`
+    uv pip install -r requirements.txt
+    ```
 
-1. Clone the repository:
-```bash
-git clone https://github.com/DanielTobi0/ChatWithData.git
-cd ChatWithData
+3.  **Set up OpenAI API Key:**
+    The application requires an OpenAI API key. You can enter it directly in the application's sidebar.
+
+4.  **Run the application:**
+    ```bash
+    streamlit run app.py
+    ```
+
+5.  **Use the App:**
+    -   Open your browser to the local URL provided by Streamlit.
+    -   Enter your OpenAI API key in the sidebar.
+    -   Upload your CSV or Excel files.
+    -   Click "Confirm".
+    -   Start asking questions!
+
+## Core Architecture
+
+The application follows a modular architecture centered around the `DataChatSystem` class that connects all components:
+
+### Component Overview
+
+1. **Frontend Layer (app.py)**
+   - Streamlit-based user interface
+   - Handles file uploads, API key configuration, and chat interactions
+   - Renders text responses and visualizations
+
+2. **Chat Engine (src/chat.py)**
+   - `DataChatSystem` class coordinates the entire question-answering workflow
+   - Manages conversation state and history
+   - Handles the code generation, execution, and correction pipeline
+
+3. **Data Processing (src/data_loading.py)**
+   - `DataProcessor` class handles loading CSV and Excel files
+   - Normalizes column names and structures data for analysis
+   - Supports multiple sheets and file formats
+
+4. **LLM Integration**
+   - Sends structured prompts to OpenAI models
+   - Processes responses and extracts executable Python code
+   - Implements error handling and code correction strategies
+
+5. **Code Execution Environment**
+   - Sandboxed execution of generated Python code
+   - Error capture and reporting for correction attempts
+   - Safe result conversion for display in the UI
+
+### Data Flow
+
+1. User uploads data files → Files processed by `DataProcessor` → DataFrame context created
+2. User asks question → Question combined with data schema as prompt → Sent to OpenAI API
+3. API returns Python code → Code executed in sandbox → Results or errors captured
+4. If successful, results displayed to user → If errors occur, code correction attempted
+
+The system employs a self-correcting approach where code errors are analyzed and used to generate improved code in subsequent attempts, creating a robust question-answering experience.
+
+## Project Structure
+
 ```
-
-2. Install dependencies:
-```bash
-pip install -e .
-# Or alternatively
-pip install -r requirements.txt
+.
+├── app.py                  # Main Streamlit application file
+├── src/
+│   ├── chat.py             # Core logic for the data chat system (code generation, execution, correction)
+│   ├── config.py           # Application configuration
+│   ├── data_loading.py     # Handles loading and processing of data files
+│   ├── prompts.py          # Prompts for the LLM
+│   └── utils.py            # Utility functions
+├── requirements.txt        # Python dependencies
+└── README.md               # This file
 ```
-
-3. Set your OpenAI API key (optional - can also be provided in the app):
-```bash
-export OPENAI_API_KEY=your_api_key_here
-```
-
-## 💻 Usage
-
-### Web Interface
-
-Launch the Streamlit web application:
-
-```bash
-streamlit run app.py
-```
-
-The web interface allows you to:
-1. Enter your OpenAI API key
-2. Upload your data files (CSV/Excel)
-3. Ask questions in natural language
-4. View data summaries and generated code
-
-### Command Line
-
-For quick queries from the terminal:
-
-```bash
-python main.py "What is the average price of houses with more than 3 bedrooms?"
-```
-
-Optional arguments:
-- `--data-path`, `-p`: Directory containing data files (default: "data")
-
-## 📊 Examples
-
-Here are some questions you can ask:
-
-```
-"What's the average price of houses with more than 3 bedrooms?"
-"Which features have the strongest correlation with house prices?"
-"How many passengers survived the Titanic disaster, grouped by passenger class?"
-"What's the distribution of sepal lengths in the Iris dataset?"
-"Calculate the median income grouped by education level."
-```
-
-## 📁 Project Structure
-
-```
-ChatWithData/
-├── app.py              # Streamlit web application
-├── main.py             # Command-line interface
-├── requirements.txt    # Project dependencies
-├── pyproject.toml      # Project configuration
-├── README.md           # Project documentation
-├── data/               # Sample data files
-│   ├── house_prices.csv
-│   ├── Iris.csv
-│   └── titanic.csv
-└── src/                # Source code
-    ├── chat.py         # Data chat system implementation
-    ├── config.py       # Configuration settings
-    ├── data_loading.py # Data loading and processing
-    ├── prompts.py      # LLM prompt templates
-    └── utils.py        # Utility functions
-```
-
-## 📌 Requirements
-
-- numpy >= 2.3.1
-- pandas >= 2.3.0
-- structlog >= 25.4.0
-- typer >= 0.12.3
-- rich >= 13.7.1
-- openai >= 1.92.2
-- tabulate >= 0.9.0
-- streamlit >= 1.31.0
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
