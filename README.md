@@ -4,7 +4,6 @@ An interactive Streamlit application that allows you to have a conversation with
 Ask questions in natural language, and get back answers, insights, and even visualizations.
 
 ## Demo
-[![Chat With Data Demo](https://i.sstatic.net/Vp2cE.png)](demo-video.mp4)
 
 
 ## Features
@@ -98,7 +97,11 @@ The application follows a modular architecture centered around the `DataChatSyst
 1. User uploads data files → Files processed by `DataProcessor` → DataFrame context created
 2. User asks question → Question combined with data schema as prompt → Sent to OpenAI API
 3. API returns Python code → Code executed in sandbox → Results or errors captured
-4. If successful, results displayed to user → If errors occur, code correction attempted
+4. If successful, results displayed to u
+
+Uploading lv_0_20250710153428.mp4…
+
+ser → If errors occur, code correction attempted
 
 The system employs a self-correcting approach where code errors are analyzed and used to generate improved code in subsequent attempts, creating a robust question-answering experience.
 
