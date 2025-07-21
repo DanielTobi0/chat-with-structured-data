@@ -4,8 +4,8 @@ An interactive Streamlit application that allows you to have a conversation with
 Ask questions in natural language, and get back answers, insights, and even visualizations.
 
 ## Demo
+[![Chat With Data Demo](https://i.sstatic.net/Vp2cE.png)](demo-video.mp4)
 
-![Chat With Data Demo](demo-video.mp4)
 
 ## Features
 
