@@ -1,6 +1,7 @@
 # Chat With Your Data
 
 An interactive Streamlit application that allows you to have a conversation with your structured data (CSV/Excel). 
+
 Ask questions in natural language, and get back answers, insights, and even visualizations.
 
 ## Demo
