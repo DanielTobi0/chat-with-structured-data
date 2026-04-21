@@ -9,6 +9,7 @@ import plotly.graph_objects as go
 import structlog
 from openai import OpenAI
 
+from src import config
 from src.data_loading import DataProcessor
 from src.prompts import code_correction_prompt_template, code_generation_prompt_template
 from src.utils import (
@@ -31,7 +32,7 @@ class DataChatSystem:
     def __init__(
         self,
         api_key: Optional[str] = None,
-        model: str = "gpt-4.1-mini",
+        model: str = config.OPENAI_TEXT_MODELS[0],
         max_correction_attempts: int = 3,
         data_dir: str = "data",
         store_code_in_history: bool = False,
@@ -51,6 +52,7 @@ class DataChatSystem:
         self.max_correction_attempts = max_correction_attempts
         self.data_dir = data_dir
         self.store_code_in_history = store_code_in_history
+        self.llm_context_debug = config.LLM_CONTEXT_DEBUG
 
         self.processor = DataProcessor()
 
@@ -58,6 +60,22 @@ class DataChatSystem:
         self.dataframes = {}
         self.data_names = []
         self.chat_history = []
+
+    def _log_debug(self, message: str, data: Any = None) -> None:
+        """
+        Log debug information if debug mode is enabled.
+
+        Args:
+            message: Debug message to log
+            data: Optional data to include in debug output
+        """
+        if self.llm_context_debug:
+            print(f"\n{'='*80}")
+            print(f"DEBUG: {message}")
+            print(f"{'='*80}")
+            if data is not None:
+                print(data)
+            print(f"{'='*80}\n")
 
     def load_data(self, data_path: Optional[str] = None) -> Dict[str, Any]:
         """
@@ -155,7 +173,7 @@ class DataChatSystem:
         self.chat_history = []
         logger.info("Chat history cleared")
 
-    def generate_code(self, question: str) -> str:
+    def generate_code(self, question: str, debug: Optional[bool] = None) -> str:
         """
         Generate Python code to answer the user's question about the data.
 
@@ -165,13 +183,15 @@ class DataChatSystem:
         Returns:
             Generated Python code
         """
+        
         prompt = code_generation_prompt_template.format(
             dataset_context=self.dataset_context,
             user_question=question,
             chat_history=self.chat_history[-10:],
         )
 
-        logger.debug(f"Full prompt being sent to LLM:\n{prompt}")
+        if self.llm_context_debug:
+            self._log_debug("Code Generation Prompt", prompt)
 
         response = self.client.responses.create(
             model=self.model,
@@ -182,6 +202,9 @@ class DataChatSystem:
         )
 
         extracted_code = extract_python_code(response.output_text)
+
+        if self.llm_context_debug:
+            self._log_debug("Generated Code", extracted_code)
 
         logger.info("Code generated")
 
@@ -217,6 +240,9 @@ class DataChatSystem:
 
             result["success"] = True
 
+            if self.llm_context_debug:
+                self._log_debug("Code Execution Result", f"Success: {result['result']}")
+
             logger.info("Code execution sucessful")
 
         except Exception:
@@ -224,6 +250,9 @@ class DataChatSystem:
             error_msg = f"{str(tb)}"
             logger.error(f"Code execution error: {error_msg}")
             result["error"] = error_msg
+
+            if self.llm_context_debug:
+                self._log_debug("Code Execution Error", error_msg)
 
             logger.info("Code execution fail")
 
@@ -258,7 +287,8 @@ class DataChatSystem:
             user_question=question,
         )
 
-        logger.debug(f"Full correction prompt being sent to LLM:\n{correction_prompt}")
+        if self.llm_context_debug:
+            self._log_debug(f"Code Correction Prompt (Attempt {attempt})", correction_prompt)
 
         response = self.client.responses.create(
             model=self.model,
@@ -272,6 +302,9 @@ class DataChatSystem:
         )
 
         extracted_code = extract_python_code(response.output_text)
+
+        if self.llm_context_debug:
+            self._log_debug(f"Corrected Code (Attempt {attempt})", extracted_code)
 
         logger.info("Code correction generated")
 
@@ -287,6 +320,10 @@ class DataChatSystem:
         Returns:
             Dictionary with final execution result, code, and metadata
         """
+        
+        if self.llm_context_debug:
+            self._log_debug("Processing Question", question)
+        
         logger.info("Processing user question")
 
         generated_code = self.generate_code(question)
