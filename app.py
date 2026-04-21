@@ -7,7 +7,7 @@ import streamlit as st
 import plotly.graph_objs as go
 
 from src.chat import DataChatSystem
-from src.config import APP_NAME, LOG_LEVEL
+from src.config import APP_NAME, LOG_LEVEL, OPENAI_TEXT_MODELS
 
 structlog.configure(
     wrapper_class=structlog.make_filtering_bound_logger(min_level=LOG_LEVEL)
@@ -184,7 +184,7 @@ with st.sidebar:
             "OpenAI API Key", type="password", help="Enter your OpenAI API key"
         )
 
-        model = st.selectbox("Select Model", ["gpt-4.1-mini", "gpt-4.1"], index=0)
+        model = st.selectbox("Select Model", OPENAI_TEXT_MODELS, index=0)
 
         max_correction_attempts = st.slider(
             "Max Correction Attempts",
